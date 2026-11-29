@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusBite — Canteen Food Ordering System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 18h24" />
+            <path d="M6 18a10 10 0 0 1 20 0" />
+            <path d="M16 5v3" />
+            <path d="M12 22h8" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">CampusBite Canteen</h1>
+          <p class="brand-subtitle">24 Freshly Prepared Dishes • Counter &amp; Table Pickup</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="canteen-status" title="Canteen kitchen is open">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Kitchen Open • Est. 5–15 min</span>
+        </div>
+        <button type="button" id="historyBtn" class="btn btn-ghost btn-sm" aria-haspopup="dialog">
+          Recent Orders <span id="historyCount" class="pill-count">0</span>
+        </button>
+        <a href="#cartSection" id="headerCartBtn" class="btn btn-primary btn-sm header-cart-link">
+          <span>Tray</span>
+          <span id="headerCartCount" class="pill-count pill-count-light">0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Today's Specials & Student Offer Banner -->
+  <section class="specials-strip" aria-label="Today's Canteen Specials">
+    <div class="container specials-grid">
+      <div class="special-hero">
+        <span class="special-kicker">Today's Canteen Spotlight</span>
+        <h2 class="special-heading">Hot off the tawa &amp; fresh from the fryer</h2>
+        <p class="special-copy">
+          Explore 5 categories from morning <strong>Masala Dosa</strong> &amp; <strong>Kanda Poha</strong> to hearty <strong>Thalis</strong>, sizzling <strong>Pav Bhaji</strong>, and chilled <strong>Mango Lassi</strong>.
+        </p>
+        <div class="special-chips">
+          <button type="button" class="promo-chip" id="quickPromoBtn" title="Click to apply 10% student discount on orders ₹100+">
+            🎟️ Tap to use code <strong>CAMPUS10</strong> (10% OFF on ₹100+)
+          </button>
+        </div>
+      </div>
+
+      <div class="special-cards" id="quickPicksContainer">
+        <!-- Quick-add chef picks rendered by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Layout -->
+  <main class="container main-layout">
+    <!-- Left Column: Menu Controls & Menu Item Grid -->
+    <section class="menu-panel" aria-labelledby="menuHeading">
+      <div class="panel-header">
+        <div>
+          <h2 id="menuHeading" class="section-title">Full Canteen Menu</h2>
+          <p class="section-subtitle" id="menuResultCount">Showing 24 freshly cooked items</p>
+        </div>
+
+        <div class="header-toggles">
+          <label class="veg-toggle" for="bestsellerToggle">
+            <input type="checkbox" id="bestsellerToggle" />
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-label">Bestsellers</span>
+          </label>
+          <label class="veg-toggle" for="vegOnlyToggle">
+            <input type="checkbox" id="vegOnlyToggle" />
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="toggle-label">Veg Only</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Search, Sort & Category Filter Bar -->
+      <div class="menu-controls">
+        <div class="search-sort-row">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search dosa, poha, rajma chawal, momos, brownie..."
+              aria-label="Search menu items"
+            />
+          </div>
+
+          <select id="sortSelect" class="sort-select" aria-label="Sort menu items">
+            <option value="recommended">Sort: Recommended</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="prep-asc">Fastest Prep Time</option>
+          </select>
+        </div>
+
+        <div class="category-tabs" role="tablist" aria-label="Menu categories" id="categoryTabs">
+          <!-- Category tabs with counts rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Menu Item Components Container -->
+      <div id="menuSectionsContainer" class="menu-sections" aria-live="polite"></div>
+
+      <div id="emptyMenuState" class="empty-state hidden">
+        <p class="empty-title">No matching dishes found</p>
+        <p class="empty-subtitle">Try clearing your search or adjusting your Veg Only / Bestsellers filters.</p>
+        <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm">Reset All Filters</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Cart & Customer Order Form -->
+    <aside class="order-sidebar" id="cartSection" aria-label="Order cart and customer details">
+      <!-- Cart Card -->
+      <section class="card cart-card" aria-labelledby="cartHeading">
+        <div class="card-header">
+          <div class="card-title-row">
+            <h2 id="cartHeading" class="section-title">Your Tray</h2>
+            <span id="cartItemBadge" class="badge">0 items</span>
+          </div>
+          <button type="button" id="clearCartBtn" class="text-btn hidden">Clear All</button>
+        </div>
+
+        <div id="cartItemsContainer" class="cart-items" aria-live="polite">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Promo Code Box -->
+        <div id="promoBox" class="promo-box hidden">
+          <div class="promo-input-row">
+            <input type="text" id="promoInput" placeholder="Promo code (e.g. CAMPUS10)" aria-label="Promo code" />
+            <button type="button" id="applyPromoBtn" class="btn btn-outline btn-sm">Apply</button>
+          </div>
+          <p id="promoFeedback" class="promo-feedback"></p>
+        </div>
+
+        <!-- Bill Total Summary -->
+        <div id="billSummary" class="bill-summary hidden">
+          <div class="bill-row">
+            <span>Item Subtotal</span>
+            <span id="billSubtotal">₹0.00</span>
+          </div>
+          <div class="bill-row discount-row hidden" id="discountRow">
+            <span>Student Discount (CAMPUS10)</span>
+            <span id="billDiscount">-₹0.00</span>
+          </div>
+          <div class="bill-row">
+            <span>GST (5%)</span>
+            <span id="billTax">₹0.00</span>
+          </div>
+          <div class="bill-row hidden" id="packagingRow">
+            <span>Parcel Packaging</span>
+            <span id="billPackaging">₹0.00</span>
+          </div>
+          <div class="bill-divider"></div>
+          <div class="bill-row bill-total">
+            <span>Bill Total</span>
+            <span id="billTotal">₹0.00</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Customer Details & Validation Form -->
+      <section class="card form-card" aria-labelledby="customerFormHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="customerFormHeading" class="section-title">Customer Details</h2>
+            <p class="section-subtitle">Required for order token generation</p>
+          </div>
+        </div>
+
+        <form id="orderForm" novalidate>
+          <div class="form-group">
+            <label for="customerName">Full Name <span class="required">*</span></label>
+            <input
+              type="text"
+              id="customerName"
+              name="customerName"
+              placeholder="e.g., Aarav Sharma"
+              autocomplete="name"
+              required
+            />
+            <span class="error-msg" id="customerNameError" role="alert"></span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="studentId">Student / Staff ID <span class="required">*</span></label>
+              <input
+                type="text"
+                id="studentId"
+                name="studentId"
+                placeholder="e.g., CS2024015"
+                required
+              />
+              <span class="error-msg" id="studentIdError" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="phoneNumber">Phone Number <span class="required">*</span></label>
+              <input
+                type="tel"
+                id="phoneNumber"
+                name="phoneNumber"
+                placeholder="10-digit mobile"
+                maxlength="10"
+                inputmode="numeric"
+                required
+              />
+              <span class="error-msg" id="phoneNumberError" role="alert"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Order Type <span class="required">*</span></label>
+            <div class="segmented-control" role="radiogroup" aria-label="Order type">
+              <label class="segment-option">
+                <input type="radio" name="orderType" value="Dine-In" checked />
+                <span>Dine-In</span>
+              </label>
+              <label class="segment-option">
+                <input type="radio" name="orderType" value="Takeaway" />
+                <span>Takeaway (+₹10)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group" id="tableGroup">
+              <label for="tableNumber">Table / Counter <span class="required">*</span></label>
+              <select id="tableNumber" name="tableNumber" required>
+                <option value="">Select table</option>
+                <option value="Pickup Counter">Pickup Counter</option>
+                <option value="Table 01">Table 01</option>
+                <option value="Table 02">Table 02</option>
+                <option value="Table 03">Table 03</option>
+                <option value="Table 04">Table 04</option>
+                <option value="Table 05">Table 05</option>
+                <option value="Outdoor Patio">Outdoor Patio</option>
+              </select>
+              <span class="error-msg" id="tableNumberError" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="paymentMethod">Payment Mode <span class="required">*</span></label>
+              <select id="paymentMethod" name="paymentMethod" required>
+                <option value="UPI / QR">UPI / QR at Counter</option>
+                <option value="Campus Wallet">Campus ID Wallet</option>
+                <option value="Cash">Cash at Counter</option>
+              </select>
+              <span class="error-msg" id="paymentMethodError" role="alert"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="specialNotes">Special Instructions <span class="optional">(Optional)</span></label>
+            <textarea
+              id="specialNotes"
+              name="specialNotes"
+              rows="2"
+              maxlength="140"
+              placeholder="e.g., Less spicy, extra chutney, no ice..."
+            ></textarea>
+            <div class="char-hint"><span id="notesCount">0</span>/140</div>
+          </div>
+
+          <div id="cartFormError" class="form-banner-error hidden" role="alert"></div>
+
+          <button type="submit" id="reviewOrderBtn" class="btn btn-primary btn-block btn-lg">
+            Review &amp; Place Order
+          </button>
+        </form>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Mobile Sticky Cart Bar -->
+  <div id="mobileCartBar" class="mobile-cart-bar hidden">
+    <div>
+      <strong id="mobileCartSummary">0 items • ₹0.00</strong>
+      <span class="mobile-bar-sub">Tap to complete order</span>
+    </div>
+    <a href="#cartSection" class="btn btn-primary btn-sm">View Tray</a>
+  </div>
+
+  <!-- Modal 1: Order Summary & Confirmation Popup -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Step 1 of 2 • Review</span>
+          <h3 id="confirmModalTitle" class="modal-title">Confirm Your Order</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="confirmModal" aria-label="Close confirmation popup">&times;</button>
+      </div>
+
+      <div class="modal-body" id="confirmModalBody">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="confirmModal">Edit Order</button>
+        <button type="button" id="finalConfirmBtn" class="btn btn-primary">Confirm &amp; Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Confirmed Order Receipt Popup -->
+  <div id="receiptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+    <div class="modal-card receipt-modal-card">
+      <div class="modal-header receipt-header">
+        <div class="success-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </div>
+        <div>
+          <span class="modal-kicker success-text">Order Confirmed!</span>
+          <h3 id="receiptModalTitle" class="modal-title">Token <span id="receiptToken">#CB-0000</span></h3>
+        </div>
+        <button type="button" class="modal-close no-print" data-close-modal="receiptModal" aria-label="Close receipt popup">&times;</button>
+      </div>
+
+      <div class="modal-body" id="receiptModalBody">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="modal-footer no-print">
+        <button type="button" id="printReceiptBtn" class="btn btn-outline">Print Receipt</button>
+        <button type="button" id="newOrderBtn" class="btn btn-primary">Start New Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Recent Orders History Popup -->
+  <div id="historyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Saved Locally</span>
+          <h3 id="historyModalTitle" class="modal-title">Recent Canteen Orders</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="historyModal" aria-label="Close recent orders">&times;</button>
+      </div>
+
+      <div class="modal-body" id="historyModalBody">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="clearHistoryBtn" class="btn btn-ghost">Clear History</button>
+        <button type="button" class="btn btn-primary" data-close-modal="historyModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
